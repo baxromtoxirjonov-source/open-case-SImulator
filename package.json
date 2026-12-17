@@ -1,0 +1,17 @@
+{
+  "name": "cs2-case-opening-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "build:data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "framer-motion": "^12.4.0",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
