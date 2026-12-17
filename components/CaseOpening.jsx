@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
+import Skin3DModal from "./Skin3DModal";
 
 // ============================================================================
 // SIMULATION & UI CONSTANTS
@@ -405,6 +406,7 @@ export default function CaseOpening() {
   const [craftSelectedUids, setCraftSelectedUids] = useState([]);
   const [craftResult, setCraftResult] = useState(null);
   const [craftMessage, setCraftMessage] = useState("");
+  const [inspectItem, setInspectItem] = useState(null);
   const [muted, setMuted] = useState(false);
 
   const stripX = useMotionValue(INITIAL_STRIP_X);
@@ -716,6 +718,7 @@ export default function CaseOpening() {
     setInventory((prev) => [crafted, ...prev.filter((i) => !consumedSet.has(i.uid))]);
     setCraftSelectedUids([]);
     setCraftResult(crafted);
+    setInspectItem(crafted);
     setCraftMessage("");
     setRarityFilter("ALL");
   }
@@ -787,6 +790,7 @@ export default function CaseOpening() {
         };
         setIsSpinning(false);
         setResult(droppedItem);
+        setInspectItem(droppedItem);
         setInventory((prev) => [droppedItem, ...prev]);
       },
     });
@@ -1091,13 +1095,22 @@ export default function CaseOpening() {
                       )}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setCraftResult(null)}
-                    style={styles.secondaryBtn}
-                  >
-                    OK
-                  </button>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setInspectItem(craftResult)}
+                      style={styles.inspect3dBtn}
+                    >
+                      3D View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCraftResult(null)}
+                      style={styles.secondaryBtn}
+                    >
+                      OK
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1159,10 +1172,17 @@ export default function CaseOpening() {
                   const isCraftable = Boolean(CRAFT_TIERS[item.rarity]);
                   const isSelectedForCraft = craftSelectedSet.has(item.uid);
                   return (
-                    <button
+                    <div
                       key={item.uid}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleToggleCraftItem(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleToggleCraftItem(item);
+                        }
+                      }}
                       style={{
                         ...styles.inventoryCard,
                         borderTop: `3px solid ${isSelectedForCraft ? "#ffd700" : color}`,
@@ -1181,6 +1201,17 @@ export default function CaseOpening() {
                         cursor: isCraftable ? "pointer" : "default",
                       }}
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInspectItem(item);
+                        }}
+                        style={styles.card3dBadgeBtn}
+                        title="Inspect in 3D"
+                      >
+                        3D
+                      </button>
                       {isSelectedForCraft && (
                         <span style={styles.craftSelectedBadge}>Selected</span>
                       )}
@@ -1212,7 +1243,7 @@ export default function CaseOpening() {
                       {item.containerName && (
                         <div style={styles.inventorySource}>{item.containerName}</div>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1412,6 +1443,14 @@ export default function CaseOpening() {
                   <span style={styles.metaPill}>{result.collection}</span>
                 )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setInspectItem(result)}
+                style={styles.inspect3dBtn}
+              >
+                Inspect 3D Model
+              </button>
             </motion.section>
           )}
         </AnimatePresence>
@@ -1443,11 +1482,16 @@ export default function CaseOpening() {
               {history.map((drop) => {
                 const color = RARITY_COLOR_MAP[drop.rarity] || "#4b69ff";
                 return (
-                  <div
+                  <button
                     key={drop.uid}
+                    type="button"
+                    onClick={() => setInspectItem(drop)}
+                    title="Click to inspect in 3D"
                     style={{
                       ...styles.historyCard,
                       borderLeft: `4px solid ${color}`,
+                      textAlign: "left",
+                      cursor: "pointer",
                     }}
                   >
                     <img
@@ -1475,7 +1519,8 @@ export default function CaseOpening() {
                         )}
                       </div>
                     </div>
-                  </div>
+                    <span style={styles.history3dTag}>3D</span>
+                  </button>
                 );
               })}
             </div>
@@ -1687,6 +1732,17 @@ export default function CaseOpening() {
           </>
         )}
       </div>
+
+      <Skin3DModal
+        item={inspectItem}
+        imgPrefix={
+          inspectItem?.containerType === "capsule"
+            ? capsulesData?.imgPrefix || DEFAULT_IMG_PREFIX
+            : casesData?.imgPrefix || DEFAULT_IMG_PREFIX
+        }
+        rarityColor={RARITY_COLOR_MAP[inspectItem?.rarity] || "#ffd700"}
+        onClose={() => setInspectItem(null)}
+      />
     </div>
   );
 }
@@ -2314,6 +2370,40 @@ const styles = {
     borderRadius: 999,
     background: "#ffd700",
     color: "#111318",
+  },
+  card3dBadgeBtn: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    fontSize: 10,
+    fontWeight: 800,
+    padding: "3px 7px",
+    borderRadius: 6,
+    background: "rgba(230, 184, 76, 0.16)",
+    border: "1px solid rgba(230, 184, 76, 0.45)",
+    color: "#ffd977",
+    cursor: "pointer",
+  },
+  inspect3dBtn: {
+    marginTop: 4,
+    background: "linear-gradient(135deg, rgba(230,184,76,0.22), rgba(230,184,76,0.08))",
+    color: "#ffd977",
+    border: "1px solid rgba(230,184,76,0.55)",
+    borderRadius: 9,
+    padding: "8px 16px",
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  history3dTag: {
+    fontSize: 10,
+    fontWeight: 800,
+    color: "#ffd977",
+    background: "rgba(230, 184, 76, 0.14)",
+    border: "1px solid rgba(230, 184, 76, 0.4)",
+    borderRadius: 6,
+    padding: "2px 6px",
+    flexShrink: 0,
   },
   loadMoreRow: {
     marginTop: 14,
